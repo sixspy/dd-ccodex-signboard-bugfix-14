@@ -23,12 +23,13 @@ window.SB_VIEWS["publish-view"] = {
       </div>
       <div class="panel">
         <h3>正式发布</h3>
+        <p class="lead">每次正式上屏 version 必加一；正式写入与升版同事务，失败整笔回滚零增。</p>
         <table>
           <thead><tr><th>ID</th><th>屏幕</th><th>清单</th><th>时段</th><th>版本</th><th>摘要</th></tr></thead>
           <tbody>
             <tr v-for="p in official" :key="p.id">
               <td>{{ p.id }}</td><td>{{ p.screen_code }}</td><td>{{ p.playlist_code }}</td>
-              <td>{{ p.window_code }}</td><td>v{{ p.version }}</td><td>{{ p.summary }}</td>
+              <td>{{ p.window_code }}</td><td><span class="badge">v{{ p.version }}</span></td><td>{{ p.summary }}</td>
             </tr>
           </tbody>
         </table>
@@ -62,7 +63,7 @@ window.SB_VIEWS["publish-view"] = {
       this.error = ""; this.msg = "";
       try {
         const r = await SB.api("/api/publish/official", { method: "POST", body: JSON.stringify(this.form) });
-        this.msg = "正式发布完成 version=" + r.version; await this.reload();
+        this.msg = "正式上屏完成，version 已递增至 v" + r.version; await this.reload();
       } catch (e) { this.error = e.message; }
     },
     async shadow() {

@@ -5,6 +5,7 @@ from fastapi import APIRouter, Header
 
 from auth import current_user
 from db import PRODUCT_META, connect
+from history_svc import count_misaligned
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
@@ -26,6 +27,8 @@ def dashboard(authorization: str | None = Header(default=None)):
         overrides = conn.execute(
             "SELECT COUNT(*) c FROM overrides WHERE official=1 AND active=1"
         ).fetchone()["c"]
+        # BUGFIX-14：未升版/断序的发布历史必须在总览显红，禁止假绿被安置成绿
+        misaligned = count_misaligned(conn)
     return {
         "product": PRODUCT_META["name"],
         "domain": PRODUCT_META["domain"],
@@ -38,4 +41,5 @@ def dashboard(authorization: str | None = Header(default=None)):
         "open_shadows": shadows,
         "panic_events": panics,
         "active_overrides": overrides,
+        "misaligned_history": misaligned,
     }

@@ -167,7 +167,9 @@ CREATE TABLE IF NOT EXISTS change_history(
   action TEXT NOT NULL,
   detail TEXT NOT NULL,
   actor TEXT NOT NULL,
-  created_at REAL NOT NULL
+  created_at REAL NOT NULL,
+  screen_id INTEGER NOT NULL DEFAULT 0,
+  version INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS write_locks(
   id INTEGER PRIMARY KEY,
@@ -298,7 +300,18 @@ def _seed(conn: sqlite3.Connection) -> None:
 def init_db() -> None:
     with connect() as conn:
         conn.executescript(SCHEMA)
+        _migrate(conn)
         _seed(conn)
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """轻量幂等迁移：旧库补齐新增列。"""
+    history_cols = {r["name"] for r in conn.execute("PRAGMA table_info(change_history)").fetchall()}
+    if "screen_id" not in history_cols:
+        conn.execute("ALTER TABLE change_history ADD COLUMN screen_id INTEGER NOT NULL DEFAULT 0")
+    if "version" not in history_cols:
+        conn.execute("ALTER TABLE change_history ADD COLUMN version INTEGER NOT NULL DEFAULT 0")
+    conn.commit()
 
 
 def row_to_dict(row: sqlite3.Row | None) -> dict | None:
